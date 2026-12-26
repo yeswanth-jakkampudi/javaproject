@@ -1,0 +1,61 @@
+### List pricing engines and availability
+GET http://localhost:8080/api/v1/engines
+Accept: application/json
+
+### Price a single European CALL option (defaults to HEAP engine in Week 1)
+POST http://localhost:8080/api/v1/pricing/single
+Content-Type: application/json
+
+{
+  "optionType": "CALL",
+  "spotPrice": 100.0,
+  "strikePrice": 100.0,
+  "timeToMaturityYears": 1.0,
+  "riskFreeRate": 0.05,
+  "volatility": 0.20,
+  "dividendYield": 0.0
+}
+
+### Hull textbook PUT example (expect ~0.8086)
+POST http://localhost:8080/api/v1/pricing/single
+Content-Type: application/json
+
+{
+  "optionType": "PUT",
+  "engineType": "HEAP",
+  "spotPrice": 42.0,
+  "strikePrice": 40.0,
+  "timeToMaturityYears": 0.5,
+  "riskFreeRate": 0.10,
+  "volatility": 0.20
+}
+
+### Verify RFC 7807 ProblemDetail for unavailable Week 2 engine (expect 501)
+POST http://localhost:8080/api/v1/pricing/single
+Content-Type: application/json
+
+{
+  "optionType": "CALL",
+  "engineType": "OFF_HEAP",
+  "spotPrice": 100.0,
+  "strikePrice": 100.0,
+  "timeToMaturityYears": 1.0,
+  "riskFreeRate": 0.05,
+  "volatility": 0.20
+}
+
+### Verify validation error handling (expect 400 with fieldErrors)
+POST http://localhost:8080/api/v1/pricing/single
+Content-Type: application/json
+
+{
+  "optionType": "CALL",
+  "spotPrice": -5.0,
+  "strikePrice": 100.0,
+  "timeToMaturityYears": 1.0,
+  "riskFreeRate": 0.05,
+  "volatility": 0.20
+}
+
+### Actuator health check
+GET http://localhost:8080/actuator/health

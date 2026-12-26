@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: panama-matrix-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: panamamatrix
+      POSTGRES_USER: panama
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-panama_dev_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - panama_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U panama -d panamamatrix"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  panama_pgdata:

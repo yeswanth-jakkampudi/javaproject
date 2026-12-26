@@ -1,0 +1,34 @@
+# Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# Logs & temp
+logs/
+*.log
+*.tmp
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local env overrides
+.env
+application-local.properties
+
+# Native build artifacts (optional Week 3+ C kernel)
+native/*.dll
+native/*.so
+native/*.dylib
+native/*.o
+native/*.obj
+native/*.exp
+native/*.lib
