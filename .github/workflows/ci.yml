@@ -9,6 +9,8 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    env:
+      DB_PASSWORD: ci_test_password
 
     steps:
       - name: Checkout repository
@@ -24,7 +26,7 @@ jobs:
       - name: Build and run unit tests
         run: mvn -B test
 
-      # Integration tests (*IT.java) with Testcontainers will be enabled in Week 3
-      # once Docker-backed IT classes are added.
+      # Run `mvn -B verify` with DB_PASSWORD set against a local/service PostgreSQL instance
+      # to also execute *IT.java tests (e.g., PricingPersistenceIT).
       - name: Package application
         run: mvn -B package -DskipTests

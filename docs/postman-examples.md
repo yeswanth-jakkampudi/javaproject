@@ -2,9 +2,9 @@
 
 Base URL: `http://localhost:8080`
 
-Start PostgreSQL and the Spring Boot application:
-```bash
-docker compose up -d
+Start your local PostgreSQL service, set `DB_PASSWORD`, and start the Spring Boot application:
+```powershell
+$env:DB_PASSWORD="your_postgres_password"
 mvn spring-boot:run
 ```
 

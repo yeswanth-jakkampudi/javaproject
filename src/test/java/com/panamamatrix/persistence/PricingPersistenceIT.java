@@ -11,27 +11,23 @@ import com.panamamatrix.repository.PricingRequestRepository;
 import com.panamamatrix.repository.PricingResultJpaRepository;
 import com.panamamatrix.service.PricingPersistenceService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 /**
  * Integration test verifying Flyway migrations, Hibernate schema validation,
- * entity relationships, timestamps, and CRUD persistence against real PostgreSQL.
+ * entity relationships, timestamps, and CRUD persistence against a local PostgreSQL instance.
+ *
+ * <p>Requires {@code DB_PASSWORD} (and optionally {@code DB_URL} / {@code DB_USERNAME})
+ * to be set in the environment with PostgreSQL running locally.
  */
-@SpringBootTest(properties = "spring.datasource.password=test")
-@Testcontainers(disabledWithoutDocker = true)
+@SpringBootTest
+@EnabledIfEnvironmentVariable(named = "DB_PASSWORD", matches = ".+")
 class PricingPersistenceIT {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
 
     @Autowired
     private PricingPersistenceService persistenceService;

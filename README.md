@@ -22,7 +22,7 @@ Base package: `com.panamamatrix`
 ## Prerequisites
 - **JDK 21** (Temurin, Oracle, or Corretto 21)
 - **Apache Maven 3.9+**
-- **PostgreSQL 16+** (or **Docker Desktop** using `docker-compose.yml`)
+- **PostgreSQL 16+** installed locally (no Docker required)
 - **IDE Note:** Enable language level **Java 21 (Preview)** and VM options `--enable-preview --enable-native-access=ALL-UNNAMED`.
 
 ## Java 21 FFM Preview Flags
@@ -36,9 +36,10 @@ java --enable-preview --enable-native-access=ALL-UNNAMED -jar target/panama-matr
 ```
 
 ## Quick Start
-1. **Start PostgreSQL:**
-   ```bash
-   docker compose up -d
+1. **Start local PostgreSQL and set database password:**
+   Ensure PostgreSQL is running with a database named `panamamatrix` and user `panama`, then set:
+   ```powershell
+   $env:DB_PASSWORD="your_postgres_password"
    ```
 2. **Run Maven tests:**
    ```bash
