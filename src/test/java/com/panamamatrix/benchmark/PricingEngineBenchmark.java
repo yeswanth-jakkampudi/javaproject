@@ -37,11 +37,11 @@ import java.util.concurrent.TimeUnit;
  * JMH benchmark comparing JVM heap ({@link HeapBlackScholesEngine}) against
  * Java 21 FFM off-heap ({@link OffHeapBlackScholesEngine}) across batch sizes.
  *
- * <p>Run from PowerShell after compiling tests:
+ * <p>Run from PowerShell:
  * <pre>{@code
- * mvn test-compile exec:java -Dexec.classpathScope=test `
- *   -Dexec.mainClass=com.panamamatrix.benchmark.PricingEngineBenchmark `
- *   -Dexec.arguments=""
+ * mvn dependency:build-classpath "-Dmdep.outputFile=target/jmh-cp.txt" "-DincludeScope=test"
+ * $cp = "target/classes;target/test-classes;" + (Get-Content "target/jmh-cp.txt" -Raw).Trim()
+ * & "$env:JAVA_HOME\bin\java.exe" --enable-preview --enable-native-access=ALL-UNNAMED -cp $cp com.panamamatrix.benchmark.PricingEngineBenchmark
  * }</pre>
  */
 @State(Scope.Benchmark)

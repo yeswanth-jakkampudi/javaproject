@@ -12,8 +12,8 @@ import java.lang.foreign.MemorySegment;
 /**
  * Enforces configured off-heap safety limits and verifies Java 21 FFM availability.
  *
- * <p>Full Structure-of-Arrays allocation and batch pricing live in Week 2; this
- * component establishes the memory safety boundary and preview-flag smoke check.
+ * <p>Works alongside {@link OffHeapMemoryManager} and {@code OffHeapBlackScholesEngine}
+ * to enforce the memory safety boundary and verify Java 21 FFM preview flags.
  */
 @Component
 public class OffHeapMemoryGuard {

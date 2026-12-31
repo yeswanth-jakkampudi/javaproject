@@ -57,7 +57,7 @@ public class PricingEngineFactory {
     private String unavailableMessage(EngineType type) {
         return switch (type) {
             case HEAP -> "Heap pricing engine is not registered.";
-            case OFF_HEAP -> "Off-heap FFM engine is planned for the next implementation phase (Week 2).";
+            case OFF_HEAP -> "Off-heap FFM engine is not registered in this environment.";
             case NATIVE_C -> "Optional native C kernel is not enabled/built in this environment.";
         };
     }
