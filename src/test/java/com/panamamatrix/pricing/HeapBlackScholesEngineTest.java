@@ -2,9 +2,11 @@ package com.panamamatrix.pricing;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class HeapBlackScholesEngineTest {
 
@@ -43,5 +45,20 @@ class HeapBlackScholesEngineTest {
 
         assertThat(batch.results()).isEmpty();
         assertThat(batch.offHeapBytesAllocated()).isZero();
+    }
+
+    @Test
+    void priceBatchRejectsNullListAndNullElementsWithClearContext() {
+        assertThatThrownBy(() -> engine.priceBatch(null, ExecutionMode.CONFINED))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessageContaining("contracts");
+
+        List<OptionContract> withNull = Arrays.asList(
+                OptionContract.withoutDividend(OptionType.CALL, 100.0, 100.0, 1.0, 0.05, 0.20),
+                null
+        );
+        assertThatThrownBy(() -> engine.priceBatch(withNull, ExecutionMode.CONFINED))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessageContaining("index 1");
     }
 }

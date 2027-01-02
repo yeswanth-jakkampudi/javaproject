@@ -22,6 +22,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.test.util.ReflectionTestUtils;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -119,5 +125,42 @@ class PricingWorkflowServiceTest {
 
         assertThatThrownBy(() -> workflowService.getHistoryByRequestId(missingId))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void getHistoryFiltersByBothInstrumentAndStatusAndBatchesResultLookup() {
+        UUID instrumentId = UUID.randomUUID();
+        UUID requestId1 = UUID.randomUUID();
+        UUID requestId2 = UUID.randomUUID();
+        Pageable pageable = PageRequest.of(0, 20);
+
+        FinancialInstrument instrument = new FinancialInstrument(
+                "AAPL", OptionType.CALL, 100.0, 100.0, 1.0, 0.05, 0.20, 0.0);
+        ReflectionTestUtils.setField(instrument, "id", instrumentId);
+
+        PricingRequest req1 = new PricingRequest(
+                instrument, EngineType.HEAP, OptionType.CALL, 100.0, 100.0, 1.0, 0.05, 0.20, 0.0);
+        ReflectionTestUtils.setField(req1, "id", requestId1);
+        PricingRequest req2 = new PricingRequest(
+                instrument, EngineType.HEAP, OptionType.CALL, 105.0, 100.0, 1.0, 0.05, 0.20, 0.0);
+        ReflectionTestUtils.setField(req2, "id", requestId2);
+
+        PricingResult res1 = new PricingResult(req1, 10.45, 0.35, 0.15, false, 1000L);
+        PricingResult res2 = new PricingResult(req2, 13.20, 0.55, 0.35, false, 1200L);
+
+        when(requestRepository.findByInstrumentIdAndStatus(instrumentId, PricingRequestStatus.COMPLETED, pageable))
+                .thenReturn(new PageImpl<>(List.of(req1, req2), pageable, 2));
+        when(resultRepository.findByPricingRequestIdIn(List.of(requestId1, requestId2)))
+                .thenReturn(List.of(res1, res2));
+
+        Page<PricingWorkflowResponse> history =
+                workflowService.getHistory(instrumentId, PricingRequestStatus.COMPLETED, pageable);
+
+        assertThat(history.getTotalElements()).isEqualTo(2);
+        assertThat(history.getContent()).extracting(PricingWorkflowResponse::computedPrice)
+                .containsExactly(10.45, 13.20);
+        verify(requestRepository).findByInstrumentIdAndStatus(instrumentId, PricingRequestStatus.COMPLETED, pageable);
+        verify(resultRepository).findByPricingRequestIdIn(List.of(requestId1, requestId2));
+        verify(resultRepository, never()).findByPricingRequestId(any());
     }
 }

@@ -16,4 +16,10 @@ public interface PricingRequestRepository extends JpaRepository<PricingRequest, 
     Page<PricingRequest> findByInstrumentId(UUID instrumentId, Pageable pageable);
 
     Page<PricingRequest> findByStatus(PricingRequestStatus status, Pageable pageable);
+
+    Page<PricingRequest> findByInstrumentIdAndStatus(
+            UUID instrumentId,
+            PricingRequestStatus status,
+            Pageable pageable
+    );
 }

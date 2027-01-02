@@ -24,7 +24,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Orchestrates the end-to-end transactional pricing workflow backed by PostgreSQL:
@@ -134,7 +138,9 @@ public class PricingWorkflowService {
             Pageable pageable
     ) {
         Page<PricingRequest> requests;
-        if (instrumentId != null) {
+        if (instrumentId != null && status != null) {
+            requests = requestRepository.findByInstrumentIdAndStatus(instrumentId, status, pageable);
+        } else if (instrumentId != null) {
             requests = requestRepository.findByInstrumentId(instrumentId, pageable);
         } else if (status != null) {
             requests = requestRepository.findByStatus(status, pageable);
@@ -142,10 +148,22 @@ public class PricingWorkflowService {
             requests = requestRepository.findAll(pageable);
         }
 
-        return requests.map(request -> {
-            PricingResult result = resultRepository.findByPricingRequestId(request.getId()).orElse(null);
-            return PricingWorkflowResponse.from(request, result);
-        });
+        List<UUID> requestIds = requests.getContent().stream()
+                .map(PricingRequest::getId)
+                .filter(java.util.Objects::nonNull)
+                .toList();
+
+        Map<UUID, PricingResult> resultsByRequestId = requestIds.isEmpty()
+                ? Map.of()
+                : resultRepository.findByPricingRequestIdIn(requestIds).stream()
+                        .collect(Collectors.toMap(
+                                result -> result.getPricingRequest().getId(),
+                                Function.identity(),
+                                (existing, duplicate) -> existing
+                        ));
+
+        return requests.map(request ->
+                PricingWorkflowResponse.from(request, resultsByRequestId.get(request.getId())));
     }
 
     @Transactional(readOnly = true)

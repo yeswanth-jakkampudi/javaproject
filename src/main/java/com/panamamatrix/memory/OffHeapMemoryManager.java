@@ -92,7 +92,13 @@ public final class OffHeapMemoryManager implements AutoCloseable {
         SequenceLayout layout = doubleArrayLayout(count);
         long bytes = layout.byteSize();
         reserveBudget(bytes);
-        MemorySegment segment = arena.allocate(layout);
+        MemorySegment segment;
+        try {
+            segment = arena.allocate(layout);
+        } catch (Throwable t) {
+            releaseBudget(bytes);
+            throw t;
+        }
         log.debug("Allocated {} doubles ({} bytes) off-heap", count, bytes);
         return segment;
     }
@@ -110,7 +116,13 @@ public final class OffHeapMemoryManager implements AutoCloseable {
         }
         long bytes = Math.multiplyExact((long) values.length, DOUBLE_BYTES);
         reserveBudget(bytes);
-        MemorySegment segment = arena.allocateArray(DOUBLE_LAYOUT, values);
+        MemorySegment segment;
+        try {
+            segment = arena.allocateArray(DOUBLE_LAYOUT, values);
+        } catch (Throwable t) {
+            releaseBudget(bytes);
+            throw t;
+        }
         log.debug("Allocated and copied {} doubles ({} bytes) off-heap", values.length, bytes);
         return segment;
     }
@@ -121,7 +133,13 @@ public final class OffHeapMemoryManager implements AutoCloseable {
     public MemorySegment allocateSingleDouble(double initialValue) {
         ensureOpen();
         reserveBudget(DOUBLE_BYTES);
-        MemorySegment segment = arena.allocate(DOUBLE_LAYOUT, initialValue);
+        MemorySegment segment;
+        try {
+            segment = arena.allocate(DOUBLE_LAYOUT, initialValue);
+        } catch (Throwable t) {
+            releaseBudget(DOUBLE_BYTES);
+            throw t;
+        }
         log.debug("Allocated single double ({} bytes) off-heap", DOUBLE_BYTES);
         return segment;
     }
@@ -172,8 +190,8 @@ public final class OffHeapMemoryManager implements AutoCloseable {
             throw new IndexOutOfBoundsException(
                     "Array requires " + requiredBytes + " bytes but segment holds only " + segment.byteSize());
         }
-        for (int i = 0; i < values.length; i++) {
-            segment.setAtIndex(DOUBLE_LAYOUT, i, values[i]);
+        if (values.length > 0) {
+            MemorySegment.copy(values, 0, segment, DOUBLE_LAYOUT, 0L, values.length);
         }
     }
 
@@ -225,6 +243,10 @@ public final class OffHeapMemoryManager implements AutoCloseable {
                                 + maxBytes + " bytes (currently allocated: " + current + " bytes)");
             }
         } while (!allocatedBytes.compareAndSet(current, updated));
+    }
+
+    private void releaseBudget(long bytes) {
+        allocatedBytes.updateAndGet(current -> Math.max(0L, current - bytes));
     }
 
     private void ensureOpen() {

@@ -4,6 +4,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Reference baseline pricing engine executing purely on standard JVM heap objects.
@@ -33,10 +34,13 @@ public class HeapBlackScholesEngine implements PricingEngine {
 
     @Override
     public BatchPricingOutput priceBatch(List<OptionContract> contracts, ExecutionMode mode) {
+        Objects.requireNonNull(contracts, "contracts must not be null");
         long startNs = System.nanoTime();
 
         List<PricingOutput> results = new ArrayList<>(contracts.size());
-        for (OptionContract contract : contracts) {
+        for (int i = 0; i < contracts.size(); i++) {
+            OptionContract contract = Objects.requireNonNull(
+                    contracts.get(i), "contract at index " + i + " must not be null");
             results.add(BlackScholesMath.price(contract));
         }
 

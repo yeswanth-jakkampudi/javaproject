@@ -3,6 +3,7 @@ package com.panamamatrix.service;
 import com.panamamatrix.entity.FinancialInstrument;
 import com.panamamatrix.entity.PricingRequest;
 import com.panamamatrix.entity.PricingResult;
+import com.panamamatrix.exception.InvalidOptionException;
 import com.panamamatrix.exception.ResourceNotFoundException;
 import com.panamamatrix.pricing.EngineType;
 import com.panamamatrix.pricing.OptionContract;
@@ -62,10 +63,11 @@ public class PricingPersistenceService {
             double volatility,
             double dividendYield
     ) {
+        String normalizedSymbol = normalizeSymbol(symbol);
         PricingInputValidator.validate(
                 optionType, spotPrice, strikePrice, timeToMaturityYears, riskFreeRate, volatility, dividendYield);
         FinancialInstrument saved = instrumentRepository.save(new FinancialInstrument(
-                symbol.trim().toUpperCase(),
+                normalizedSymbol,
                 optionType,
                 spotPrice,
                 strikePrice,
@@ -104,10 +106,11 @@ public class PricingPersistenceService {
             double dividendYield
     ) {
         FinancialInstrument instrument = getInstrument(id);
+        String normalizedSymbol = normalizeSymbol(symbol);
         PricingInputValidator.validate(
                 optionType, spotPrice, strikePrice, timeToMaturityYears, riskFreeRate, volatility, dividendYield);
         instrument.updateParameters(
-                symbol.trim().toUpperCase(),
+                normalizedSymbol,
                 optionType,
                 spotPrice,
                 strikePrice,
@@ -162,6 +165,11 @@ public class PricingPersistenceService {
         PricingOutput output = engine.priceSingle(contract);
         long elapsedNs = System.nanoTime() - startNs;
 
+        if (output == null || !Double.isFinite(output.price()) || output.price() < 0.0) {
+            log.error("Invalid pricing result for requestId={}: {}", request.getId(), output);
+            throw new IllegalStateException("Pricing engine produced an invalid result and transaction was rolled back.");
+        }
+
         PricingResult result = new PricingResult(
                 request,
                 output.price(),
@@ -210,5 +218,12 @@ public class PricingPersistenceService {
         PricingRequest request = getPricingRequest(id);
         requestRepository.delete(request);
         log.info("Deleted PricingRequest id={}", id);
+    }
+
+    private String normalizeSymbol(String symbol) {
+        if (symbol == null || symbol.isBlank()) {
+            throw new InvalidOptionException("symbol must not be null or blank");
+        }
+        return symbol.trim().toUpperCase();
     }
 }

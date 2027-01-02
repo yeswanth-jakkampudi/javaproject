@@ -102,6 +102,16 @@ class PricingPersistenceServiceTest {
                 "AAPL", OptionType.CALL, -10.0, 100.0, 1.0, 0.05, 0.20, 0.0))
                 .isInstanceOf(InvalidOptionException.class)
                 .hasMessageContaining("spotPrice");
+
+        assertThatThrownBy(() -> service.createInstrument(
+                "   ", OptionType.CALL, 100.0, 100.0, 1.0, 0.05, 0.20, 0.0))
+                .isInstanceOf(InvalidOptionException.class)
+                .hasMessageContaining("symbol");
+
+        assertThatThrownBy(() -> service.createInstrument(
+                null, OptionType.CALL, 100.0, 100.0, 1.0, 0.05, 0.20, 0.0))
+                .isInstanceOf(InvalidOptionException.class)
+                .hasMessageContaining("symbol");
     }
 
     @Test

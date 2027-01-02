@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PanamaMatrix — Quantitative Pricing Engine</title>
+  <style>
+    :root {
+      --bg: #0b1019;
+      --bg-card: #121a28;
+      --bg-input: #0e1522;
+      --bg-hover: #182336;
+      --border: #24324a;
+      --text: #e6edf7;
+      --text-muted: #8ea0b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --emerald: #34d399;
+      --emerald-bg: rgba(52, 211, 153, 0.12);
+      --amber: #fbbf24;
+      --amber-bg: rgba(251, 191, 36, 0.12);
+      --rose: #fb7185;
+      --rose-bg: rgba(251, 113, 133, 0.12);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sans);
+      background: radial-gradient(circle at top right, #11223b 0%, var(--bg) 45%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #2563eb);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-family: var(--mono);
+      color: #06101c;
+      font-size: 18px;
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.25);
+    }
+
+    .brand h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .header-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+    }
+
+    .badge.ok { color: var(--emerald); background: var(--emerald-bg); border-color: rgba(52, 211, 153, 0.35); }
+    .badge.warn { color: var(--amber); background: var(--amber-bg); border-color: rgba(251, 191, 36, 0.35); }
+    .badge.err { color: var(--rose); background: var(--rose-bg); border-color: rgba(251, 113, 133, 0.35); }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    a.link-btn {
+      text-decoration: none;
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      transition: background 0.15s, border-color 0.15s;
+    }
+    a.link-btn:hover { background: var(--bg-hover); border-color: var(--accent); }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 9px 16px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tab-btn:hover { color: var(--text); background: var(--bg-hover); }
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Cards & Layout */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .card .sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Form */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 520px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .field input, .field select {
+      width: 100%;
+      padding: 9px 11px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 13px;
+      font-family: var(--mono);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .field input:focus, .field select:focus { border-color: var(--accent); }
+
+    .toggle-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+
+    .toggle-btn {
+      padding: 7px 10px;
+      border: none;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .toggle-btn.active-call { background: var(--emerald-bg); color: var(--emerald); }
+    .toggle-btn.active-put { background: var(--rose-bg); color: var(--rose); }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      color: #04101b;
+      border: none;
+      border-radius: 9px;
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.08s;
+    }
+
+    button.primary:hover { opacity: 0.92; }
+    button.primary:active { transform: scale(0.98); }
+
+    button.secondary {
+      background: var(--bg-input);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.secondary:hover { background: var(--bg-hover); border-color: var(--accent); }
+
+    button.danger {
+      background: var(--rose-bg);
+      color: var(--rose);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Result display */
+    .hero-metric {
+      padding: 18px;
+      background: linear-gradient(145deg, rgba(56, 189, 248, 0.08), rgba(18, 26, 40, 0.8));
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+
+    .hero-metric .label {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 600;
+    }
+
+    .hero-metric .value {
+      font-family: var(--mono);
+      font-size: 36px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .metric-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+    }
+
+    .metric-box .k {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .metric-box .v {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .alert {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      display: none;
+    }
+    .alert.show { display: block; }
+    .alert.err { background: var(--rose-bg); color: var(--rose); border: 1px solid rgba(251, 113, 133, 0.35); }
+    .alert.ok { background: var(--emerald-bg); color: var(--emerald); border: 1px solid rgba(52, 211, 153, 0.35); }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .pill.call, .pill.completed { background: var(--emerald-bg); color: var(--emerald); }
+    .pill.put, .pill.failed { background: var(--rose-bg); color: var(--rose); }
+    .pill.pending { background: var(--amber-bg); color: var(--amber); }
+
+    .engines-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">PM</div>
+        <div>
+          <h1>PanamaMatrix</h1>
+          <p>Off-Heap Quantitative Pricing Engine &middot; Java 21 FFM &middot; Black-Scholes-Merton</p>
+        </div>
+      </div>
+      <div class="header-meta">
+        <span id="healthBadge" class="badge"><span class="dot"></span>Checking API...</span>
+        <a class="link-btn" href="/swagger-ui.html" target="_blank" rel="noopener">Swagger UI</a>
+        <a class="link-btn" href="/actuator/health" target="_blank" rel="noopener">Health JSON</a>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="pricer">Option Pricer</button>
+      <button class="tab-btn" data-tab="history">Pricing History</button>
+      <button class="tab-btn" data-tab="instruments">Instruments</button>
+      <button class="tab-btn" data-tab="engines">Engines</button>
+    </div>
+
+    <!-- PRICER TAB -->
+    <section id="tab-pricer" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Black-Scholes-Merton Calculator</h2>
+              <div class="sub">Price instantly or persist via transactional workflow</div>
+            </div>
+          </div>
+
+          <div class="field" style="margin-bottom: 12px;">
+            <label>Option Type</label>
+            <div class="toggle-group">
+              <button type="button" id="btnCall" class="toggle-btn active-call">CALL</button>
+              <button type="button" id="btnPut" class="toggle-btn">PUT</button>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="symbol">Symbol (for save)</label>
+              <input id="symbol" type="text" value="AAPL" maxlength="32" />
+            </div>
+            <div class="field">
+              <label for="engineType">Pricing Engine</label>
+              <select id="engineType">
+                <option value="HEAP">HEAP (JVM Baseline)</option>
+                <option value="OFF_HEAP">OFF_HEAP (Java 21 FFM)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="spotPrice">Spot Price (S)</label>
+              <input id="spotPrice" type="number" step="0.01" min="0.0001" value="100" />
+            </div>
+            <div class="field">
+              <label for="strikePrice">Strike Price (K)</label>
+              <input id="strikePrice" type="number" step="0.01" min="0.0001" value="100" />
+            </div>
+            <div class="field">
+              <label for="maturity">Maturity in Years (T)</label>
+              <input id="maturity" type="number" step="0.01" min="0" value="1.0" />
+            </div>
+            <div class="field">
+              <label for="riskFreeRate">Risk-Free Rate (r)</label>
+              <input id="riskFreeRate" type="number" step="0.001" value="0.05" />
+            </div>
+            <div class="field">
+              <label for="volatility">Volatility (&sigma;)</label>
+              <input id="volatility" type="number" step="0.01" min="0.0001" max="10" value="0.20" />
+            </div>
+            <div class="field">
+              <label for="dividendYield">Dividend Yield (q)</label>
+              <input id="dividendYield" type="number" step="0.001" value="0.0" />
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="button" class="primary" id="btnPriceOnly">Calculate Price</button>
+            <button type="button" class="secondary" id="btnSaveWorkflow">Calculate &amp; Save to PostgreSQL</button>
+          </div>
+
+          <div id="pricerAlert" class="alert"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Pricing Output</h2>
+              <div class="sub">Real-time result from PanamaMatrix backend</div>
+            </div>
+            <span id="resultEngineBadge" class="badge">Ready</span>
+          </div>
+
+          <div class="hero-metric">
+            <div class="label" id="resultLabel">Option Price</div>
+            <div class="value" id="resPrice">—</div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="k">d1</div>
+              <div class="v" id="resD1">—</div>
+            </div>
+            <div class="metric-box">
+              <div class="k">d2</div>
+              <div class="v" id="resD2">—</div>
+            </div>
+            <div class="metric-box">
+              <div class="k">Compute Latency</div>
+              <div class="v" id="resLatency">—</div>
+            </div>
+            <div class="metric-box">
+              <div class="k">Status / Expired</div>
+              <div class="v" id="resStatus">—</div>
+            </div>
+          </div>
+
+          <div id="workflowMeta" style="margin-top: 14px; font-size: 12px; color: var(--text-muted); font-family: var(--mono);"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTORY TAB -->
+    <section id="tab-history" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Persisted Pricing History</h2>
+            <div class="sub">PostgreSQL records from <code>GET /api/pricing/history</code></div>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <select id="historyStatusFilter" style="padding:7px 10px; background:var(--bg-input); color:var(--text); border:1px solid var(--border); border-radius:8px; font-size:12px;">
+              <option value="">All Statuses</option>
+              <option value="COMPLETED">COMPLETED</option>
+              <option value="PENDING">PENDING</option>
+              <option value="FAILED">FAILED</option>
+            </select>
+            <button type="button" class="secondary" id="btnRefreshHistory">Refresh</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Symbol</th>
+                <th>Type</th>
+                <th>Engine</th>
+                <th>Spot (S)</th>
+                <th>Strike (K)</th>
+                <th>T (yr)</th>
+                <th>&sigma;</th>
+                <th>Price</th>
+                <th>Latency</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody">
+              <tr><td colspan="10" class="empty">Loading history...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- INSTRUMENTS TAB -->
+    <section id="tab-instruments" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Saved Instruments</h2>
+            <div class="sub">Manage option instruments via <code>/api/instruments</code></div>
+          </div>
+          <button type="button" class="secondary" id="btnRefreshInstruments">Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Symbol</th>
+                <th>Type</th>
+                <th>Spot</th>
+                <th>Strike</th>
+                <th>T (yr)</th>
+                <th>Rate (r)</th>
+                <th>Vol (&sigma;)</th>
+                <th>Div (q)</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="instrumentsBody">
+              <tr><td colspan="9" class="empty">Loading instruments...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ENGINES TAB -->
+    <section id="tab-engines" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Registered Pricing Engines</h2>
+            <div class="sub">Live capabilities from <code>GET /api/v1/engines</code></div>
+          </div>
+          <button type="button" class="secondary" id="btnRefreshEngines">Refresh</button>
+        </div>
+        <div id="enginesGrid" class="engines-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let optionType = "CALL";
+
+    const fmtNum = (val, digits = 6) =>
+      val === null || val === undefined || Number.isNaN(val) ? "N/A" : Number(val).toFixed(digits);
+
+    const fmtLatency = (ns) => {
+      if (ns === null || ns === undefined) return "—";
+      if (ns < 1000) return `${ns} ns`;
+      if (ns < 1_000_000) return `${(ns / 1000).toFixed(1)} µs`;
+      return `${(ns / 1_000_000).toFixed(2)} ms`;
+    };
+
+    const showAlert = (el, msg, type = "ok") => {
+      el.textContent = msg;
+      el.className = `alert show ${type}`;
+    };
+
+    const hideAlert = (el) => {
+      el.className = "alert";
+    };
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        document.getElementById(`tab-${tab}`).classList.add("active");
+        if (tab === "history") loadHistory();
+        if (tab === "instruments") loadInstruments();
+        if (tab === "engines") loadEngines();
+      });
+    });
+
+    // Call / Put toggle
+    const btnCall = document.getElementById("btnCall");
+    const btnPut = document.getElementById("btnPut");
+    btnCall.addEventListener("click", () => {
+      optionType = "CALL";
+      btnCall.className = "toggle-btn active-call";
+      btnPut.className = "toggle-btn";
+    });
+    btnPut.addEventListener("click", () => {
+      optionType = "PUT";
+      btnPut.className = "toggle-btn active-put";
+      btnCall.className = "toggle-btn";
+    });
+
+    const getFormPayload = (includeSymbol = false) => {
+      const payload = {
+        optionType,
+        engineType: document.getElementById("engineType").value,
+        spotPrice: parseFloat(document.getElementById("spotPrice").value),
+        strikePrice: parseFloat(document.getElementById("strikePrice").value),
+        timeToMaturityYears: parseFloat(document.getElementById("maturity").value),
+        riskFreeRate: parseFloat(document.getElementById("riskFreeRate").value),
+        volatility: parseFloat(document.getElementById("volatility").value),
+        dividendYield: parseFloat(document.getElementById("dividendYield").value || "0")
+      };
+      if (includeSymbol) {
+        payload.symbol = document.getElementById("symbol").value.trim() || "OPTION";
+      }
+      return payload;
+    };
+
+    const renderResult = (data, isWorkflow = false) => {
+      const price = isWorkflow ? data.computedPrice : data.price;
+      const latency = isWorkflow ? data.computeDurationNs : data.computeDurationNs;
+      document.getElementById("resultLabel").textContent = `${data.optionType} Option Price`;
+      document.getElementById("resPrice").textContent = fmtNum(price, 6);
+      document.getElementById("resD1").textContent = fmtNum(data.d1, 6);
+      document.getElementById("resD2").textContent = fmtNum(data.d2, 6);
+      document.getElementById("resLatency").textContent = fmtLatency(latency);
+      document.getElementById("resStatus").textContent = isWorkflow
+        ? `${data.status} (${data.expired ? "Expired" : "Active"})`
+        : (data.expired ? "Expired" : "Active");
+      const badge = document.getElementById("resultEngineBadge");
+      badge.textContent = data.engineType;
+      badge.className = "badge ok";
+      document.getElementById("workflowMeta").textContent = isWorkflow
+        ? `Saved → Request: ${data.requestId}`
+        : "Not persisted (in-memory pricing)";
+    };
+
+    const extractError = async (res) => {
+      try {
+        const err = await res.json();
+        if (err.fieldErrors && err.fieldErrors.length) {
+          return err.fieldErrors.map((f) => `${f.field}: ${f.message}`).join(" | ");
+        }
+        return err.detail || err.title || `HTTP ${res.status}`;
+      } catch {
+        return `HTTP ${res.status}`;
+      }
+    };
+
+    // Price only
+    document.getElementById("btnPriceOnly").addEventListener("click", async () => {
+      const alertEl = document.getElementById("pricerAlert");
+      hideAlert(alertEl);
+      try {
+        const res = await fetch("/api/v1/pricing/single", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(getFormPayload(false))
+        });
+        if (!res.ok) throw new Error(await extractError(res));
+        const data = await res.json();
+        renderResult(data, false);
+      } catch (e) {
+        showAlert(alertEl, e.message, "err");
+      }
+    });
+
+    // Save workflow
+    document.getElementById("btnSaveWorkflow").addEventListener("click", async () => {
+      const alertEl = document.getElementById("pricerAlert");
+      hideAlert(alertEl);
+      try {
+        const res = await fetch("/api/pricing/workflow", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(getFormPayload(true))
+        });
+        if (!res.ok) throw new Error(await extractError(res));
+        const data = await res.json();
+        renderResult(data, true);
+        showAlert(alertEl, `Saved ${data.symbol} pricing result (${fmtNum(data.computedPrice, 4)}) to PostgreSQL.`, "ok");
+      } catch (e) {
+        showAlert(alertEl, e.message, "err");
+      }
+    });
+
+    // Health check
+    const checkHealth = async () => {
+      const badge = document.getElementById("healthBadge");
+      try {
+        const res = await fetch("/actuator/health");
+        const data = await res.json();
+        if (data.status === "UP") {
+          badge.innerHTML = `<span class="dot"></span>API UP`;
+          badge.className = "badge ok";
+        } else {
+          badge.innerHTML = `<span class="dot"></span>${data.status}`;
+          badge.className = "badge warn";
+        }
+      } catch {
+        badge.innerHTML = `<span class="dot"></span>API Offline`;
+        badge.className = "badge err";
+      }
+    };
+
+    // History
+    const loadHistory = async () => {
+      const tbody = document.getElementById("historyBody");
+      const status = document.getElementById("historyStatusFilter").value;
+      const url = `/api/pricing/history?size=25${status ? `&status=${status}` : ""}`;
+      try {
+        const res = await fetch(url);
+        const page = await res.json();
+        const rows = page.content || [];
+        if (!rows.length) {
+          tbody.innerHTML = `<tr><td colspan="10" class="empty">No pricing history records yet. Use "Calculate &amp; Save to PostgreSQL".</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = rows.map((r) => `
+          <tr>
+            <td><strong>${r.symbol || "—"}</strong></td>
+            <td><span class="pill ${r.optionType.toLowerCase()}">${r.optionType}</span></td>
+            <td class="num">${r.engineType}</td>
+            <td class="num">${fmtNum(r.spotPrice, 2)}</td>
+            <td class="num">${fmtNum(r.strikePrice, 2)}</td>
+            <td class="num">${fmtNum(r.timeToMaturityYears, 2)}</td>
+            <td class="num">${fmtNum(r.volatility, 2)}</td>
+            <td class="num"><strong>${fmtNum(r.computedPrice, 4)}</strong></td>
+            <td class="num">${fmtLatency(r.computeDurationNs)}</td>
+            <td><span class="pill ${r.status.toLowerCase()}">${r.status}</span></td>
+          </tr>
+        `).join("");
+      } catch {
+        tbody.innerHTML = `<tr><td colspan="10" class="empty">Failed to load pricing history.</td></tr>`;
+      }
+    };
+
+    // Instruments
+    const loadInstruments = async () => {
+      const tbody = document.getElementById("instrumentsBody");
+      try {
+        const res = await fetch("/api/instruments?size=25");
+        const page = await res.json();
+        const rows = page.content || [];
+        if (!rows.length) {
+          tbody.innerHTML = `<tr><td colspan="9" class="empty">No standalone instruments found in <code>/api/instruments</code>.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = rows.map((i) => `
+          <tr>
+            <td><strong>${i.symbol}</strong></td>
+            <td><span class="pill ${i.optionType.toLowerCase()}">${i.optionType}</span></td>
+            <td class="num">${fmtNum(i.spotPrice, 2)}</td>
+            <td class="num">${fmtNum(i.strikePrice, 2)}</td>
+            <td class="num">${fmtNum(i.timeToMaturityYears, 2)}</td>
+            <td class="num">${fmtNum(i.riskFreeRate, 3)}</td>
+            <td class="num">${fmtNum(i.volatility, 2)}</td>
+            <td class="num">${fmtNum(i.dividendYield, 3)}</td>
+            <td><button class="danger" onclick="deleteInstrument('${i.id}')">Delete</button></td>
+          </tr>
+        `).join("");
+      } catch {
+        tbody.innerHTML = `<tr><td colspan="9" class="empty">Failed to load instruments.</td></tr>`;
+      }
+    };
+
+    window.deleteInstrument = async (id) => {
+      if (!confirm("Delete this instrument?")) return;
+      await fetch(`/api/instruments/${id}`, { method: "DELETE" });
+      loadInstruments();
+    };
+
+    // Engines
+    const loadEngines = async () => {
+      const grid = document.getElementById("enginesGrid");
+      try {
+        const res = await fetch("/api/v1/engines");
+        const engines = await res.json();
+        grid.innerHTML = engines.map((e) => `
+          <div class="metric-box" style="padding:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <strong style="font-family:var(--mono); font-size:14px;">${e.engineType}</strong>
+              <span class="badge ${e.available ? "ok" : "warn"}">
+                <span class="dot"></span>${e.available ? "Available" : "Unavailable"}
+              </span>
+            </div>
+            <div style="font-size:12.5px; color:var(--text-muted);">${e.description}</div>
+            ${e.unavailableReason ? `<div style="font-size:11.5px; color:var(--amber); margin-top:6px;">${e.unavailableReason}</div>` : ""}
+          </div>
+        `).join("");
+      } catch {
+        grid.innerHTML = `<div class="empty">Failed to load engine descriptors.</div>`;
+      }
+    };
+
+    document.getElementById("btnRefreshHistory").addEventListener("click", loadHistory);
+    document.getElementById("historyStatusFilter").addEventListener("change", loadHistory);
+    document.getElementById("btnRefreshInstruments").addEventListener("click", loadInstruments);
+    document.getElementById("btnRefreshEngines").addEventListener("click", loadEngines);
+
+    // Initial load
+    checkHealth();
+    document.getElementById("btnPriceOnly").click();
+  </script>
+</body>
+</html>
